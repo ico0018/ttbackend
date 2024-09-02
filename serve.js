@@ -4,8 +4,14 @@ const webview = require("./controller/web/index");
 
 async function init()
 {
-  await telegram.init()
-  await webview.init()
+  try{
+    await telegram.init()
+    await webview.init()
+  }catch(e)
+  {
+    console.error(e)
+  }
+
 }
 
 init()

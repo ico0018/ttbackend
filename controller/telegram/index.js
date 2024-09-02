@@ -1,6 +1,6 @@
 const TelegramBot = require('node-telegram-bot-api');
 require('dotenv').config()
-const token = process.env.TELEGRAMAPI;
+const token = process.env.TELEGRAM_BOT_TOKEN;
 const tool = require("../../utils/tools")
 const bot = new TelegramBot(token, { polling: true });
 

@@ -12,7 +12,7 @@ const modules = require("../../modules/index")
 const redis = require("../../utils/redis")
 const qr = require('qrcode');
 const b58 = require("b58")
-
+const action = require("../../modules/action/index")
 const auth = require("./middleware/auth");
 
 app.use(bodyParser.urlencoded({ extended: false }))
@@ -21,7 +21,7 @@ app.use(bodyParser.json())
 const cors = require('cors');
 app.use(cors())
 
-app.listen(50001, async function() {
+app.listen(9001, async function() {
     console.log('web-server start')
 })
 
@@ -48,7 +48,7 @@ app.get('/ping', auth.auth, async function(req, res) {
 })
 
 app.post('/auth', async function(req, res) {
-    const verfi = tgVerfiy(process.env.TELEGRAMAPI, req.body.initData)
+    const verfi = tgVerfiy(process.env.TELEGRAM_BOT_TOKEN, req.body.initData)
     console.log(verfi)
     if (verfi) {
         const rawData = querystring.decode(req.body.initData);
@@ -65,10 +65,44 @@ app.post('/auth', async function(req, res) {
     }
 })
 
+app.get('/user/login',auth.auth, async function(req, res) {
+        res.status(200).send({
+            "code": 200,
+            "data": await action.userInfo(Number(res.locals.auth))
+        })
+})
+
+app.post('/user/login', async function(req, res) {
+    console.log(
+        req.body.initData,
+        req.body.invite
+    )
+    const verfi = tgVerfiy(process.env.TELEGRAM_BOT_TOKEN,decodeURIComponent(req.body.initData))
+    if (verfi) {
+        const rawData = decodeURIComponent(req.body.initData);
+        
+        const initData=querystring.decode(rawData);
+        
+        
+        const userData = JSON.parse( initData?.user)
+        console.log(userData)
+        const token = await auth.newkey(userData.id)
+        console.log(userData.id)
+        res.status(200).send({
+            "code": 200,
+            "token": token,
+            "data": await action.userLogin(userData,userData.id,req.body.invite)
+        })
+    } else {
+        await sendErr(res)
+    }
+})
+
+
 /**
  *Wallet connection logic
  *
- * 1.Dapp generate a random key (32 lenght)
+ * 1.Dapp generate a random key (32 length)
  * 
  * 2.Dapp params key into webapp link 
  * 
@@ -82,20 +116,28 @@ app.post('/auth', async function(req, res) {
 const crypto = require("crypto");
 
 function tgVerfiy(apiToken, telegramInitData) {
-    const initData = new URLSearchParams(telegramInitData);
-
-    initData.sort();
-
-    const hash = initData.get("hash");
-    initData.delete("hash");
-
-    const dataToCheck = [...initData.entries()].map(([key, value]) => key + "=" + value).join("\n");
-
-    const secretKey = crypto.createHmac("sha256", "WebAppData").update(apiToken).digest();
-
-    const _hash = crypto.createHmac("sha256", secretKey).update(dataToCheck).digest("hex");
-
-    return hash === _hash;
+    try
+    {
+        // console.log(telegramInitData)
+        const initData = new URLSearchParams(telegramInitData);
+        // console.log(initData)
+        initData.sort();
+    
+        const hash = initData.get("hash");
+        initData.delete("hash");
+    
+        const dataToCheck = [...initData.entries()].map(([key, value]) => key + "=" + value).join("\n");
+    
+        const secretKey = crypto.createHmac("sha256", "WebAppData").update(apiToken).digest();
+    
+        const _hash = crypto.createHmac("sha256", secretKey).update(dataToCheck).digest("hex");
+    
+        return hash === _hash;
+    }catch(e)
+    {
+        console.log(e)
+        return false;
+    }
 }
 
 //INIT

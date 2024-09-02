@@ -1,10 +1,13 @@
 var MongoClient = require('mongodb').MongoClient;
 require('dotenv').config()
     //DB name
-const mainDB = "tonspay"
+const mainDB = "cows"
 
 //Sheet name
 const sUser = "users";
+const sUserWallet = "user_wallet";
+const sUserCredit = 'user_credit'
+const sUserCreditAction = 'user_credit_action'
 //DB struct
 const userStruct = {
     id: 0,
@@ -14,6 +17,7 @@ const userStruct = {
     username: '',
     language_code: '',
     createTime: 0,
+    invite:""//Invitor UID
 }
 
 const userWalletStruct = {
@@ -24,18 +28,26 @@ const userWalletStruct = {
     createTime: 0,
 }
 
-const paymentResultStruct = {
-    "paymentDetails": {
-        "from":"",//The address of payer
-        "amount":0,//How much this transaction paid on chain .
-        "hash" : "",//The transaction hash of this payment . 
-    }, //Token payment hash
-    "routerFeeDetails":{
-        "from":"",//The address of payer . 
-        "amount":"",//How much being charged by payment router .
-        "hash" : "" , //The sub transaction of router fee .
-        "isPrepaid":true, //If this transaction being prepaird by merchant by Token . 
-    },
+const userCreditStruct = {
+    uid : 0 , //uid
+    credit : 0 , //Current credit
+    withdraws : 0 //Already withdraws credit
+}
+
+const userCreditAction = {
+    uid : 0 ,
+    action : 0 , // actions : signin | mission_0 | mission_1 | invite 
+    credit : 0, //each credit size
+}
+
+const creditConfig = {
+    signIn : [
+        1000,
+        2000,
+        3000,
+        4000,
+        5000
+    ]
 }
 
 function unique(arr) {
@@ -49,10 +61,11 @@ function unique(arr) {
  * User sytstem 
  */
 
-async function newAccount(data) {
+async function newAccount(data,invite) {
     if ((await getAccountById(data.id)).length > 0) {
         return false;
     }
+    data['invite'] = invite || 0;
     const pool = await MongoClient.connect(process.env.SQL_HOST)
     var db = pool.db(mainDB);
     var ret = await db.collection(sUser).insertOne(data);
@@ -69,8 +82,101 @@ async function getAccountById(uid) {
     return ret;
 }
 
+/**
+ * Action & credit
+ */
+async function creditChange(uid,creditChange,withdrawsChange) {
+    const pool =  await MongoClient.connect(process.env.SQL_HOST)
+    var seed = pool.db(mainDB);
+    const seedFind = await seed.collection(sUserCredit).find({
+        uid: uid
+    }).project({}).toArray();
+    if(seedFind && seedFind.length>0)
+    {
+        await seed.collection(sUserCredit).updateMany(
+            {
+                _id:seedFind[0]._id
+            },
+            {
+                "$set": {
+                    credit:seedFind[0].credit+(creditChange||0),
+                    withdraws:seedFind[0].withdraws+(withdrawsChange||0)
+                }
+            }
+        );
+    }else{
+        await seed.collection(sUserCredit).insertOne({
+            uid : uid ,
+            credit : (creditChange||0),
+            withdraws : (withdrawsChange||0)
+        });
+    }
+    await pool.cl
+}
+
+async function getUserCredit(uid) {
+    const pool = await MongoClient.connect(process.env.SQL_HOST)
+    var db = pool.db(mainDB);
+    var ret = await db.collection(sUserCredit).find({
+        uid: uid
+    }).project({}).toArray();
+    await pool.close();
+    return ret;
+}
+
+
+
+async function signInAction(uid) {
+    const pool =  await MongoClient.connect(process.env.SQL_HOST)
+    var seed = pool.db(mainDB);
+    const seedFind = await seed.collection(sUserCreditAction).find({
+        uid: uid,
+        action: "signin"
+    }).project({}).toArray();
+    if(seedFind && seedFind.length>0)
+    {
+        return false;
+    }else{
+        await seed.collection(sUserCreditAction).insertOne({
+            uid : uid ,
+            action : "signin" , // actions : signin | mission_0 | mission_1 | invite 
+            credit : creditConfig.signIn[4], //each credit size
+        });
+
+        await creditChange(uid,creditConfig.signIn[4],0)
+    }
+
+}
+
+
+async function getUserCreditHistory(uid) {
+    const pool = await MongoClient.connect(process.env.SQL_HOST)
+    var db = pool.db(mainDB);
+    var ret = await db.collection(sUserCreditAction).find({
+        uid: uid
+    }).project({}).toArray();
+    await pool.close();
+    return ret;
+}
+
+async function getUserWallet(uid) {
+    const pool = await MongoClient.connect(process.env.SQL_HOST)
+    var db = pool.db(mainDB);
+    var ret = await db.collection(sUserWallet).find({
+        uid: uid
+    }).project({}).toArray();
+    await pool.close();
+    return ret;
+}
+
+
 module.exports = {
     newAccount,
     getAccountById,
     unique,
+    creditChange,
+    signInAction,
+    getUserCredit,
+    getUserWallet,
+    getUserCreditHistory
 }

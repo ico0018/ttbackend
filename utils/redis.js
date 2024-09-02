@@ -1,7 +1,7 @@
 const { createClient } = require('redis');
 require('dotenv').config()
 
-const BASE_PATH = 'tonspack_'
+const BASE_PATH = 'cows_'
 
 const client = createClient({
     url: process.env.REDIS_HOST
