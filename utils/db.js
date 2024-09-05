@@ -8,6 +8,7 @@ const sUser = "users";
 const sUserWallet = "user_wallet";
 const sUserCredit = 'user_credit'
 const sUserCreditAction = 'user_credit_action'
+const sUserHistoryAction = 'user_history_action'
 //DB struct
 const userStruct = {
     id: 0,
@@ -38,16 +39,6 @@ const userCreditAction = {
     uid : 0 ,
     action : 0 , // actions : signin | mission_0 | mission_1 | invite 
     credit : 0, //each credit size
-}
-
-const creditConfig = {
-    signIn : [
-        1000,
-        2000,
-        3000,
-        4000,
-        5000
-    ]
 }
 
 function unique(arr) {
@@ -111,7 +102,7 @@ async function creditChange(uid,creditChange,withdrawsChange) {
             withdraws : (withdrawsChange||0)
         });
     }
-    await pool.cl
+    await pool.close();
 }
 
 async function getUserCredit(uid) {
@@ -126,7 +117,7 @@ async function getUserCredit(uid) {
 
 
 
-async function signInAction(uid) {
+async function signInAction(uid,credit) {
     const pool =  await MongoClient.connect(process.env.SQL_HOST)
     var seed = pool.db(mainDB);
     const seedFind = await seed.collection(sUserCreditAction).find({
@@ -140,10 +131,10 @@ async function signInAction(uid) {
         await seed.collection(sUserCreditAction).insertOne({
             uid : uid ,
             action : "signin" , // actions : signin | mission_0 | mission_1 | invite 
-            credit : creditConfig.signIn[4], //each credit size
+            credit : credit, //each credit size
         });
 
-        await creditChange(uid,creditConfig.signIn[4],0)
+        await creditChange(uid,credit,0)
     }
 
 }
@@ -169,6 +160,48 @@ async function getUserWallet(uid) {
     return ret;
 }
 
+async function changeHistoryAction(uid,action,status,data) {
+    const pool =  await MongoClient.connect(process.env.SQL_HOST)
+    var seed = pool.db(mainDB);
+    const seedFind = await seed.collection(sUserHistoryAction).find({
+        uid: uid,
+        action: action
+    }).project({}).toArray();
+    if(seedFind && seedFind.length>0)
+    {
+        await seed.collection(sUserHistoryAction).updateMany(
+            {
+                _id:seedFind[0]._id
+            },
+            {
+                "$set": {
+                    status:status
+                }
+            }
+        );
+    }else{
+        await seed.collection(sUserHistoryAction).insertOne({
+            uid : uid ,
+            action : action , // actions : signin | mission_0 | mission_1 | invite 
+            status:0,
+            data:""
+        });
+    }
+    await pool.close()
+}
+
+async function getHistoryAction(uid) {
+    const pool = await MongoClient.connect(process.env.SQL_HOST)
+    var db = pool.db(mainDB);
+    var ret = await db.collection(sUserHistoryAction).find({
+        uid: uid
+    }).project({}).toArray();
+    await pool.close();
+    return ret;
+}
+
+
+
 
 module.exports = {
     newAccount,
@@ -178,5 +211,8 @@ module.exports = {
     signInAction,
     getUserCredit,
     getUserWallet,
-    getUserCreditHistory
+    getUserCreditHistory,
+    
+    changeHistoryAction,
+    getHistoryAction
 }

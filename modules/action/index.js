@@ -1,13 +1,21 @@
 const db = require("../../utils/db")
-
+const rules = require("./actionRules.json")
 async function userLogin(udata,uid,invite) {
     await db.newAccount(udata,invite);
-    await db.signInAction(uid)
+    let credit = 0 ;
+    rules.credit.signIn.forEach(e => {
+        if(Number(uid) > e.range[0] && Number(uid)< e.range[1])
+        {
+            credit = Number(e.credit)
+        }
+    });
+    await db.signInAction(uid,credit)
 
     return {
         wallet:(await db.getUserWallet(uid))[0]||"",
         credit:(await db.getUserCredit(uid))[0]||{},
         history:await db.getUserCreditHistory(uid),
+        action:await db.getHistoryAction(uid)
     }
 }
 
@@ -16,9 +24,29 @@ async function userInfo(uid) {
         wallet:(await db.getUserWallet(uid))[0]||"",
         credit:(await db.getUserCredit(uid))[0]||{},
         history:await db.getUserCreditHistory(uid),
+        action:await db.getHistoryAction(uid)
+    }
+}
+
+async function updateAction(uid,action,status,data) {
+    let finalData = data;
+    if(action == "mainTelegramChannelJoin")
+    {
+        finalData = uid;
+    }
+    await db.changeHistoryAction(uid,action,status,finalData)
+    return{
+        action:await db.getHistoryAction(uid)
+    }
+}
+async function listAction(uid) {
+    return{
+        action:await db.getHistoryAction(uid)
     }
 }
 module.exports = {
     userLogin,
-    userInfo
+    userInfo,
+    updateAction,
+    listAction
 }

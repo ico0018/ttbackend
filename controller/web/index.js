@@ -99,6 +99,20 @@ app.post('/user/login', async function(req, res) {
 })
 
 
+app.post('/action/update',auth.auth, async function(req, res) {
+    res.status(200).send({
+        "code": 200,
+        "data": await action.updateAction(Number(res.locals.auth),req.body.action,req.body.status,req.body.data)
+    })
+})
+
+app.get('/action/list',auth.auth, async function(req, res) {
+    res.status(200).send({
+        "code": 200,
+        "data": await action.listAction(Number(res.locals.auth))
+    })
+})
+
 /**
  *Wallet connection logic
  *
