@@ -9,6 +9,7 @@ const sUserWallet = "user_wallet";
 const sUserCredit = 'user_credit'
 const sUserCreditAction = 'user_credit_action'
 const sUserHistoryAction = 'user_history_action'
+const sUserInviteRecord = 'user_invite_record'
 //DB struct
 const userStruct = {
     id: 0,
@@ -39,6 +40,12 @@ const userCreditAction = {
     uid : 0 ,
     action : 0 , // actions : signin | mission_0 | mission_1 | invite 
     credit : 0, //each credit size
+}
+
+const userInvite = {
+    uid:0,// the one who sign in
+    inviter:0, //Who invite him
+    inviteLevel:0,//Level . 0 -> 2 . Bigger means more far.
 }
 
 function unique(arr) {
@@ -117,7 +124,8 @@ async function getUserCredit(uid) {
 
 
 
-async function signInAction(uid,credit) {
+async function signInAction(uid,credit,invite) {
+    // console.log("🚀 db.signInAction(uid,credit,invite) ",uid,credit,invite)
     const pool =  await MongoClient.connect(process.env.SQL_HOST)
     var seed = pool.db(mainDB);
     const seedFind = await seed.collection(sUserCreditAction).find({
@@ -134,6 +142,48 @@ async function signInAction(uid,credit) {
             credit : credit, //each credit size
         });
 
+        let inviteRecord = [];
+        let inviteID = invite
+        for(var i = 0 ; i < 3 ; i ++)
+        {
+            if(i != 0)
+            {
+                let tmp = await seed.collection(sUser).find({
+                    invite:inviteID
+                }).project({}).toArray();
+                if(tmp.length>0 && tmp[0].invite!="")
+                {
+                    inviteID = tmp[0].invite
+                    inviteRecord.push(
+                        {
+                            uid:uid,
+                            inviter:inviteID, 
+                            inviteLevel:i,
+                        }
+                    )
+                }else{
+                    break;
+                }
+            }else{
+                if(credit && credit.length>0)
+                {
+                    inviteRecord.push(
+                        {
+                            uid:uid,
+                            inviter:inviteID, 
+                            inviteLevel:0,
+                        }
+                    )
+                }
+            }
+        }
+        if(inviteRecord.length > 0 )
+        {
+            await seed.collection(sUserInviteRecord).insertMany(inviteRecord);
+        }
+        console.log(
+            "🔥inviteRecord",inviteRecord
+        )
         await creditChange(uid,credit,0)
     }
 
@@ -201,6 +251,16 @@ async function getHistoryAction(uid) {
 }
 
 
+async function getInviteCount(uid) {
+    const pool = await MongoClient.connect(process.env.SQL_HOST)
+    var db = pool.db(mainDB);
+    var ret = await db.collection(sUserInviteRecord).countDocuments({
+        invite: uid
+    });
+    await pool.close();
+    return ret;
+}
+
 
 
 module.exports = {
@@ -214,5 +274,6 @@ module.exports = {
     getUserCreditHistory,
     
     changeHistoryAction,
-    getHistoryAction
+    getHistoryAction,
+    getInviteCount
 }

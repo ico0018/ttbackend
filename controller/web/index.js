@@ -113,6 +113,13 @@ app.get('/action/list',auth.auth, async function(req, res) {
     })
 })
 
+app.get('/invite/count',auth.auth, async function(req, res) {
+    res.status(200).send({
+        "code": 200,
+        "data": await action.countInvite(Number(res.locals.auth))
+    })
+})
+
 /**
  *Wallet connection logic
  *
