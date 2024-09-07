@@ -128,6 +128,13 @@ app.get('/credit/list', async function(req, res) {
         "data": await action.creditList()
     })
 })
+
+app.get('/action/active', auth.auth,async function(req, res) {
+    res.status(200).send({
+        "code": 200,
+        "data": await action.actionActiveList(res.locals.auth)
+    })
+})
 /**
  *Wallet connection logic
  *

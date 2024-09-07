@@ -235,7 +235,7 @@ async function changeHistoryAction(uid,action,status,data) {
         await seed.collection(sUserHistoryAction).insertOne({
             uid : uid ,
             action : action , // actions : signin | mission_0 | mission_1 | invite 
-            status:0,
+            status:1,
             data:""
         });
     }

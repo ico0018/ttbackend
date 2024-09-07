@@ -66,6 +66,28 @@
                 "credit":"20000"
             }
         ]
+    },
+    "action":{
+        "active":[
+            {
+                "action": "twitterFollow",
+                "title":"Join our Channel",
+                "text":"Join and see more details",
+                "button":"Join",
+                "link": "https://t.me/ASOWEIKE",
+                "status": 0,
+                "credit":0
+            },
+            {
+                "action": "mainTelegramChannelJoin",
+                "title":"Follow our twitter",
+                "text":"Follow to earn !",
+                "button":"Follow",
+                "link": "https://x.com/gunmuho1",
+                "status": 0,
+                "credit":0
+            }
+        ]
     }
     
 }

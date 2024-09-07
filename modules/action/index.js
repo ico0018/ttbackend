@@ -34,11 +34,25 @@ async function userInfo(uid) {
 
 async function updateAction(uid,action,status,data) {
     let finalData = data;
-    if(action == "mainTelegramChannelJoin")
+    if(action == "mainTelegramChannelJoin" && status == 1 || status == 0 )
     {
         finalData = uid;
+        await db.changeHistoryAction(uid,action,status,finalData)
+    }else if (action == "mainTelegramChannelJoin"){
+        //TODO verfy the record update request .
+
     }
-    await db.changeHistoryAction(uid,action,status,finalData)
+
+    if(action == "twitterFollow" && status == 1 || status == 0 )
+        {
+            finalData = uid;
+            await db.changeHistoryAction(uid,action,status,finalData)
+        }else if (action == "twitterFollow"){
+            //TODO verfy the record update request .
+    
+        }
+
+
     return{
         action:await db.getHistoryAction(uid)
     }
@@ -58,11 +72,29 @@ async function countInvite(uid) {
 async function creditList() {
     return await db.getCreditRank()
 }
+
+async function actionActiveList(uid) {
+    let ret = [];
+    rules.action.active.forEach(e => {
+        let metaData = JSON.parse(JSON.stringify(e));
+        let credit = 0;
+        rules.credit[metaData.action].forEach(e => {
+            if(Number(uid) >= e.range[0] && Number(uid)<= e.range[1])
+            {
+                credit = Number(e.credit)
+            }
+        });
+        metaData.credit = credit;
+        ret.push(metaData)
+    });
+    return ret;
+}
 module.exports = {
     userLogin,
     userInfo,
     updateAction,
     listAction,
     countInvite,
-    creditList
+    creditList,
+    actionActiveList
 }
