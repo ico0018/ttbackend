@@ -4,11 +4,11 @@ async function userLogin(udata,uid,invite) {
     await db.newAccount(udata,invite);
     let credit = 0 ;
     rules.credit.signIn.forEach(e => {
-        console.log("🍺 Signin :: ",e ,Number(uid) ,Number(uid) >= e.range[0] && Number(uid)<= e.range[1] )
+        // console.log("🍺 Signin :: ",e ,Number(uid) ,Number(uid) >= e.range[0] && Number(uid)<= e.range[1] )
         if(Number(uid) >= e.range[0] && Number(uid)<= e.range[1])
         {
             credit = Number(e.credit)
-            console.log("🚀 New signin credit : ",credit)
+            // console.log("🚀 New signin credit : ",credit)
         }
     });
     await db.signInAction(uid,credit,invite)

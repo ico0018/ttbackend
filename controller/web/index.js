@@ -85,13 +85,13 @@ app.post('/user/login', async function(req, res) {
         
         
         const userData = JSON.parse( initData?.user)
-        console.log(userData)
         const token = await auth.newkey(userData.id)
-        console.log(userData.id)
+        console.log("⚠ The invite Data",req.body.invite,parseInt(req.body.invite,16))
         res.status(200).send({
             "code": 200,
             "token": token,
-            "data": await action.userLogin(userData,userData.id,req.body.invite)
+            "uid":userData.id,
+            "data": await action.userLogin(userData,userData.id,parseInt(req.body.invite,16))
         })
     } else {
         await sendErr(res)
@@ -109,6 +109,7 @@ app.post('/action/update',auth.auth, async function(req, res) {
 app.get('/action/list',auth.auth, async function(req, res) {
     res.status(200).send({
         "code": 200,
+        "uid":Number(res.locals.auth),
         "data": await action.listAction(Number(res.locals.auth))
     })
 })
@@ -116,6 +117,7 @@ app.get('/action/list',auth.auth, async function(req, res) {
 app.get('/invite/count',auth.auth, async function(req, res) {
     res.status(200).send({
         "code": 200,
+        "uid":Number(res.locals.auth),
         "data": await action.countInvite(Number(res.locals.auth))
     })
 })

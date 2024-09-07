@@ -125,7 +125,7 @@ async function getUserCredit(uid) {
 
 
 async function signInAction(uid,credit,invite) {
-    // console.log("🚀 db.signInAction(uid,credit,invite) ",uid,credit,invite)
+    console.log("🚀 db.signInAction(uid,credit,invite) ",uid,credit,invite)
     const pool =  await MongoClient.connect(process.env.SQL_HOST)
     var seed = pool.db(mainDB);
     const seedFind = await seed.collection(sUserCreditAction).find({
@@ -134,14 +134,16 @@ async function signInAction(uid,credit,invite) {
     }).project({}).toArray();
     if(seedFind && seedFind.length>0)
     {
+        console.log("⚠ NOT Do signin action")
         return false;
     }else{
+        console.log("⚠ Do signin action")
         await seed.collection(sUserCreditAction).insertOne({
             uid : uid ,
             action : "signin" , // actions : signin | mission_0 | mission_1 | invite 
             credit : credit, //each credit size
         });
-
+        console.log("⚠ Check invite")
         let inviteRecord = [];
         let inviteID = invite
         for(var i = 0 ; i < 3 ; i ++)
@@ -149,9 +151,9 @@ async function signInAction(uid,credit,invite) {
             if(i != 0)
             {
                 let tmp = await seed.collection(sUser).find({
-                    invite:inviteID
+                    id:inviteID
                 }).project({}).toArray();
-                if(tmp.length>0 && tmp[0].invite!="")
+                if(tmp.length>0 && tmp[0].invite!="" &&Number(inviteID)!=Number(uid) &&Number(tmp[0].invite)!=Number(uid)  &&Number(tmp[0].invite)!=Number(inviteID))
                 {
                     inviteID = tmp[0].invite
                     inviteRecord.push(
@@ -165,7 +167,7 @@ async function signInAction(uid,credit,invite) {
                     break;
                 }
             }else{
-                if(credit && credit.length>0)
+                if(Number(inviteID)!=Number(uid))
                 {
                     inviteRecord.push(
                         {
@@ -254,8 +256,12 @@ async function getHistoryAction(uid) {
 async function getInviteCount(uid) {
     const pool = await MongoClient.connect(process.env.SQL_HOST)
     var db = pool.db(mainDB);
+
+    // var ret = await db.collection(sUserInviteRecord).find({
+    //     invite: uid
+    // }).project({}).toArray();
     var ret = await db.collection(sUserInviteRecord).countDocuments({
-        invite: uid
+        inviter: uid
     });
     await pool.close();
     return ret;
