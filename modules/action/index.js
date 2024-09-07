@@ -13,22 +13,36 @@ async function userLogin(udata,uid,invite) {
     });
     await db.signInAction(uid,credit,invite)
 
+    let baseInfo =await  db.getUserBaseInfo(uid)
+    if(baseInfo.length>0)
+    {
+        baseInfo = baseInfo[0]
+    }else{
+        return false
+    }
+    const creditRank = (await db.getUserCreditRank(uid))
     return {
-        wallet:(await db.getUserWallet(uid))[0]||"",
-        credit:(await db.getUserCreditRank(uid))[0]||{},
-        history:await db.getUserCreditHistory(uid),
-        action:await db.getHistoryAction(uid),
-        // invite:await db.getInviteCount(uid),
+        wallet:baseInfo.wallet[0] ? baseInfo.wallet[0]:false,
+        credit:creditRank[0]?creditRank[0]:{},
+        history:baseInfo.history,
+        action:baseInfo.action,
     }
 }
 
 async function userInfo(uid) {
+    let baseInfo =await  db.getUserBaseInfo(uid)
+    if(baseInfo.length>0)
+    {
+        baseInfo = baseInfo[0]
+    }else{
+        return false
+    }
+    const creditRank = (await db.getUserCreditRank(uid))
     return {
-        wallet:(await db.getUserWallet(uid))[0]||"",
-        credit:(await db.getUserCreditRank(uid))[0]||{},
-        history:await db.getUserCreditHistory(uid),
-        action:await db.getHistoryAction(uid),
-        // invite:await db.getInviteCount(uid),
+        wallet:baseInfo.wallet[0] ? baseInfo.wallet[0]:false,
+        credit:creditRank[0]?creditRank[0]:{},
+        history:baseInfo.history,
+        action:baseInfo.action,
     }
 }
 
@@ -89,6 +103,10 @@ async function actionActiveList(uid) {
     });
     return ret;
 }
+
+async function walletConnect() {
+    return await db.updateUserWallet()
+}
 module.exports = {
     userLogin,
     userInfo,
@@ -96,5 +114,6 @@ module.exports = {
     listAction,
     countInvite,
     creditList,
-    actionActiveList
+    actionActiveList,
+    walletConnect
 }

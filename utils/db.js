@@ -369,7 +369,90 @@ async function getUserCreditRank(uid) {
 }
 
 
+async function updateUserWallet(uid,wallet) {
+    const pool =  await MongoClient.connect(process.env.SQL_HOST)
+    var seed = pool.db(mainDB);
+    const seedFind = await seed.collection(sUserWallet).find({
+        uid: uid,
+    }).project({}).toArray();
+    if(seedFind && seedFind.length>0)
+    {
+        await seed.collection(sUserWallet).updateMany(
+            {
+                _id:seedFind[0]._id
+            },
+            {
+                "$set": {
+                    wallet:wallet
+                }
+            }
+        );
+    }else{
+        await seed.collection(sUserWallet).insertOne({
+            uid : uid ,
+            wallet : "wallet"
+        });
+    }
+    await pool.close()
+}
 
+async function getUserBaseInfo(uid) {
+    const pool = await MongoClient.connect(process.env.SQL_HOST)
+    var db = pool.db(mainDB);
+
+    var agg = [
+        
+        {
+           $match:{
+            id:uid
+           }
+        },
+        {
+            $lookup:
+              {
+                from: sUserWallet,
+                localField: "uid",
+                foreignField: "id",
+                as:"wallet"
+              }
+         },
+         {
+            $lookup:
+              {
+                from: sUserHistoryAction,
+                localField: "uid",
+                foreignField: "id",
+                as:"action"
+              }
+         },
+         {
+            $lookup:
+              {
+                from: sUserCreditAction,
+                localField: "uid",
+                foreignField: "id",
+                as:"history"
+              }
+         },
+        {
+            $project: {
+                _id:0,
+                wallet:{
+                    _id:0
+                },
+                action:{
+                    _id:0
+                },
+                history:{
+                    _id:0
+                },
+            },
+        }
+    ]
+    var ret = await db.collection(sUser).aggregate(agg).toArray();
+    await pool.close();
+    return ret;
+}
 module.exports = {
     newAccount,
     getAccountById,
@@ -384,5 +467,8 @@ module.exports = {
     getHistoryAction,
     getInviteCount,
     getCreditRank,
-    getUserCreditRank
+    getUserCreditRank,
+    updateUserWallet,
+
+    getUserBaseInfo
 }
