@@ -256,13 +256,114 @@ async function getHistoryAction(uid) {
 async function getInviteCount(uid) {
     const pool = await MongoClient.connect(process.env.SQL_HOST)
     var db = pool.db(mainDB);
-
-    // var ret = await db.collection(sUserInviteRecord).find({
-    //     invite: uid
-    // }).project({}).toArray();
     var ret = await db.collection(sUserInviteRecord).countDocuments({
         inviter: uid
     });
+    await pool.close();
+    return ret;
+}
+
+async function getCreditRank() {
+    const pool = await MongoClient.connect(process.env.SQL_HOST)
+    var db = pool.db(mainDB);
+
+    var agg = [
+        
+        {
+            $sort: { credit:-1 },           
+        },
+        {
+            $limit: 10
+        },
+        {
+            $lookup:
+              {
+                from: sUser,
+                localField: "uid",
+                foreignField: "id",
+                as:"info"
+              }
+         },
+         {
+            $replaceRoot: { newRoot: { $mergeObjects: [ { $arrayElemAt: [ "$info", 0 ] }, "$$ROOT" ] } }
+         },
+        {
+            $project: {
+                _id:"0",
+                first_name: '$first_name',
+                last_name:"$last_name",
+                username:"$username",
+                credit:"$credit"
+            },
+        }
+    ]
+    var ret = await db.collection(sUserCredit).aggregate(agg).toArray();
+    await pool.close();
+    return ret;
+}
+
+async function getUserCreditRank(uid) {
+    const pool = await MongoClient.connect(process.env.SQL_HOST)
+    var db = pool.db(mainDB);
+
+    var agg = [
+        {
+            $sort:{
+                'credit':-1
+            }
+        },
+        {
+            "$group": {
+                "_id": null,
+                "tableA": {
+                        "$push": "$$ROOT"
+                }
+            }
+        },
+        {
+            $unwind:{
+                path:'$tableA',
+                includeArrayIndex:'arrayIndex'
+            }
+        },{
+            $project:{
+                '_id':0,
+                'uid':'$tableA.uid',
+                'credit':'$tableA.credit',
+                'arrayIndex':{
+                    $add:['$arrayIndex',1]
+                }
+            }
+        },
+        {
+            $match:{
+                'uid':uid
+            }
+        },
+        {
+            $lookup:
+              {
+                from: sUser,
+                localField: "uid",
+                foreignField: "id",
+                as:"info"
+              }
+         },
+         {
+            $replaceRoot: { newRoot: { $mergeObjects: [ { $arrayElemAt: [ "$info", 0 ] }, "$$ROOT" ] } }
+         },
+        {
+            $project: {
+                _id:"0",
+                first_name: '$first_name',
+                last_name:"$last_name",
+                username:"$username",
+                credit:"$credit",
+                index:"$arrayIndex"
+            },
+        }
+        ]
+    var ret = await db.collection(sUserCredit).aggregate(agg).toArray();
     await pool.close();
     return ret;
 }
@@ -281,5 +382,7 @@ module.exports = {
     
     changeHistoryAction,
     getHistoryAction,
-    getInviteCount
+    getInviteCount,
+    getCreditRank,
+    getUserCreditRank
 }

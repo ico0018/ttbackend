@@ -15,7 +15,7 @@ async function userLogin(udata,uid,invite) {
 
     return {
         wallet:(await db.getUserWallet(uid))[0]||"",
-        credit:(await db.getUserCredit(uid))[0]||{},
+        credit:(await db.getUserCreditRank(uid))[0]||{},
         history:await db.getUserCreditHistory(uid),
         action:await db.getHistoryAction(uid),
         // invite:await db.getInviteCount(uid),
@@ -25,7 +25,7 @@ async function userLogin(udata,uid,invite) {
 async function userInfo(uid) {
     return {
         wallet:(await db.getUserWallet(uid))[0]||"",
-        credit:(await db.getUserCredit(uid))[0]||{},
+        credit:(await db.getUserCreditRank(uid))[0]||{},
         history:await db.getUserCreditHistory(uid),
         action:await db.getHistoryAction(uid),
         // invite:await db.getInviteCount(uid),
@@ -54,10 +54,15 @@ async function countInvite(uid) {
         invite:await db.getInviteCount(uid),
     }
 }
+
+async function creditList() {
+    return await db.getCreditRank()
+}
 module.exports = {
     userLogin,
     userInfo,
     updateAction,
     listAction,
-    countInvite
+    countInvite,
+    creditList
 }

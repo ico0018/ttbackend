@@ -122,6 +122,12 @@ app.get('/invite/count',auth.auth, async function(req, res) {
     })
 })
 
+app.get('/credit/list', async function(req, res) {
+    res.status(200).send({
+        "code": 200,
+        "data": await action.creditList()
+    })
+})
 /**
  *Wallet connection logic
  *
