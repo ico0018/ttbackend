@@ -273,7 +273,7 @@ async function getCreditRank() {
             $sort: { credit:-1 },           
         },
         {
-            $limit: 10
+            $limit: 100
         },
         {
             $lookup:
@@ -408,11 +408,23 @@ async function getUserBaseInfo(uid) {
            }
         },
         {
+            $project: {
+                id: '$id',
+                first_name: '$first_name',
+                last_name:'$last_name',
+                username:'$username',
+                language_code: '$language_code',
+                allows_write_to_pm: '$allows_write_to_pm',
+                invite:'$invite',
+                uid: { $toString: '$id'}
+            }
+        },
+        {
             $lookup:
               {
                 from: sUserWallet,
                 localField: "uid",
-                foreignField: "id",
+                foreignField: "uid",
                 as:"wallet"
               }
          },
@@ -429,8 +441,8 @@ async function getUserBaseInfo(uid) {
             $lookup:
               {
                 from: sUserCreditAction,
-                localField: "uid",
-                foreignField: "id",
+                localField: "id",
+                foreignField: "uid",
                 as:"history"
               }
          },

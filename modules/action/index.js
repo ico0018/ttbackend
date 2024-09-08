@@ -24,15 +24,21 @@ async function userLogin(udata,uid,invite) {
     const creditRank = (await db.getUserCreditRank(uid))
     
     let wallet = false;
-    if(baseInfo.wallet && baseInfo.wallet.length>0 &&baseInfo.wallet[0].wallet)
-    {
-        wallet = (new tonweb.utils.Address(baseInfo.wallet[0].wallet)).toString(
+    try{
+        if(baseInfo.wallet && baseInfo.wallet.length>0 &&baseInfo.wallet[0].wallet)
             {
-                isUserFriendly:true, isUrlSafe: true, isBounceable: false, isTestOnly: false
+                wallet = (new tonweb.utils.Address(baseInfo.wallet[0].wallet)).toString(
+                    {
+                        isUserFriendly:true, isUrlSafe: true, isBounceable: false, isTestOnly: false
+                    }
+                )
+            
             }
-        )
-    
+    }catch(e)
+    {
+        console.error(baseInfo.wallet[0],e)
     }
+
 
     return {
         wallet:wallet,
