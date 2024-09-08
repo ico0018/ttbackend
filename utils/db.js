@@ -453,6 +453,14 @@ async function getUserBaseInfo(uid) {
     await pool.close();
     return ret;
 }
+
+async function mockTest(table,data) {
+    const pool = await MongoClient.connect(process.env.SQL_HOST)
+    var db = pool.db(mainDB);
+    var ret = await db.collection(table).insertMany(data);
+    await pool.close();
+    return ret;
+}
 module.exports = {
     newAccount,
     getAccountById,
@@ -470,5 +478,7 @@ module.exports = {
     getUserCreditRank,
     updateUserWallet,
 
-    getUserBaseInfo
+    getUserBaseInfo,
+
+    mockTest
 }

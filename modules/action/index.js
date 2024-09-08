@@ -1,5 +1,6 @@
 const db = require("../../utils/db")
 const rules = require("./actionRules.json")
+const tonweb = require("tonweb")
 async function userLogin(udata,uid,invite) {
     await db.newAccount(udata,invite);
     let credit = 0 ;
@@ -21,8 +22,20 @@ async function userLogin(udata,uid,invite) {
         return false
     }
     const creditRank = (await db.getUserCreditRank(uid))
+    
+    let wallet = false;
+    if(baseInfo.wallet && baseInfo.wallet.length>0 &&baseInfo.wallet[0].wallet)
+    {
+        wallet = (new tonweb.utils.Address(baseInfo.wallet[0].wallet)).toString(
+            {
+                isUserFriendly:true, isUrlSafe: true, isBounceable: false, isTestOnly: false
+            }
+        )
+    
+    }
+
     return {
-        wallet:baseInfo.wallet[0] ? baseInfo.wallet[0]:false,
+        wallet:wallet,
         credit:creditRank[0]?creditRank[0]:{},
         history:baseInfo.history,
         action:baseInfo.action,
@@ -38,8 +51,20 @@ async function userInfo(uid) {
         return false
     }
     const creditRank = (await db.getUserCreditRank(uid))
+    
+    let wallet = false;
+    if(baseInfo.wallet && baseInfo.wallet.length>0 &&baseInfo.wallet[0].wallet)
+    {
+        wallet = (new tonweb.utils.Address(baseInfo.wallet[0].wallet)).toString(
+            {
+                isUserFriendly:true, isUrlSafe: true, isBounceable: false, isTestOnly: false
+            }
+        )
+    
+    }
+
     return {
-        wallet:baseInfo.wallet[0] ? baseInfo.wallet[0]:false,
+        wallet:wallet,
         credit:creditRank[0]?creditRank[0]:{},
         history:baseInfo.history,
         action:baseInfo.action,
@@ -104,8 +129,9 @@ async function actionActiveList(uid) {
     return ret;
 }
 
-async function walletConnect() {
-    return await db.updateUserWallet()
+async function walletConnect(uid,address) {
+    console.log("🚀walletConnect",uid,address)
+    return await db.updateUserWallet(uid,address)
 }
 module.exports = {
     userLogin,

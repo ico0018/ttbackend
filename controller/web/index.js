@@ -139,8 +139,21 @@ app.get('/action/active', auth.auth,async function(req, res) {
 app.post('/wallet/connect', auth.auth,async function(req, res) {
     res.status(200).send({
         "code": 200,
-        "data": await action.actionActiveList(res.locals.auth,req.body.wallet)
+        "data": await action.walletConnect(res.locals.auth,req.body.address)
     })
+})
+
+
+app.get('/manifest/aso.json', async function(req, res) {
+    res.status(200).send(
+        {
+            "url": "https://t.me/cowscoin_bot",
+            "name": "ASO APP",
+            "iconUrl": "https://test.tonmeme.xyz/static/media/cow.fc5a8a13df08a811d151d2ce492346ff.svg",
+            "termsOfUseUrl": "https://t.me/cowscoin_bot",
+            "privacyPolicyUrl": "https://t.me/cowscoin_bot"
+        }
+    )
 })
 /**
  *Wallet connection logic
