@@ -49,12 +49,12 @@ app.get('/ping', auth.auth, async function(req, res) {
 
 app.post('/auth', async function(req, res) {
     const verfi = tgVerfiy(process.env.TELEGRAM_BOT_TOKEN, req.body.initData)
-    console.log(verfi)
+    // console.log(verfi)
     if (verfi) {
         const rawData = querystring.decode(req.body.initData);
         const userData = JSON.parse(rawData.user)
         const token = await auth.newkey(userData.id)
-        console.log(userData.id)
+        // console.log(userData.id)
         res.status(200).send({
             "code": 200,
             "token": token,
@@ -73,10 +73,10 @@ app.get('/user/login',auth.auth, async function(req, res) {
 })
 
 app.post('/user/login', async function(req, res) {
-    console.log(
-        req.body.initData,
-        req.body.invite
-    )
+    // console.log(
+    //     req.body.initData,
+    //     req.body.invite
+    // )
     const verfi = tgVerfiy(process.env.TELEGRAM_BOT_TOKEN,decodeURIComponent(req.body.initData))
     if (verfi) {
         const rawData = decodeURIComponent(req.body.initData);
@@ -86,7 +86,7 @@ app.post('/user/login', async function(req, res) {
         
         const userData = JSON.parse( initData?.user)
         const token = await auth.newkey(userData.id)
-        console.log("⚠ The invite Data",req.body.invite,parseInt(req.body.invite,16))
+        // console.log("⚠ The invite Data",req.body.invite,parseInt(req.body.invite,16))
         res.status(200).send({
             "code": 200,
             "token": token,
@@ -100,10 +100,20 @@ app.post('/user/login', async function(req, res) {
 
 
 app.post('/action/update',auth.auth, async function(req, res) {
+
+    console.log("🔥Update the action",Number(res.locals.auth),req.body.action,req.body.status,req.body.data)
+
     res.status(200).send({
         "code": 200,
         "data": await action.updateAction(Number(res.locals.auth),req.body.action,req.body.status,req.body.data)
     })
+
+    setTimeout(
+        async function(){
+            console.log("🔥recheck the update request",Number(res.locals.auth),req.body.action,req.body.status,req.body.data)
+            await action.updateAction(Number(res.locals.auth),req.body.action,req.body.status+1,req.body.data)
+        },30000
+    );
 })
 
 app.get('/action/list',auth.auth, async function(req, res) {

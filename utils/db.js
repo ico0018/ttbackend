@@ -432,8 +432,8 @@ async function getUserBaseInfo(uid) {
             $lookup:
               {
                 from: sUserHistoryAction,
-                localField: "uid",
-                foreignField: "id",
+                localField: "id",
+                foreignField: "uid",
                 as:"action"
               }
          },

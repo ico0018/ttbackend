@@ -70,7 +70,7 @@
     "action":{
         "active":[
             {
-                "action": "twitterFollow",
+                "action": "mainTelegramChannelJoin",
                 "title":"Join our Channel",
                 "text":"Join and see more details",
                 "button":"Join",
@@ -79,7 +79,7 @@
                 "credit":0
             },
             {
-                "action": "mainTelegramChannelJoin",
+                "action": "twitterFollow",
                 "title":"Follow our twitter",
                 "text":"Follow to earn !",
                 "button":"Follow",

@@ -1,6 +1,9 @@
 const db = require("../../utils/db")
 const rules = require("./actionRules.json")
 const tonweb = require("tonweb")
+
+const bot = require("../../controller/telegram/index")
+
 async function userLogin(udata,uid,invite) {
     await db.newAccount(udata,invite);
     let credit = 0 ;
@@ -83,9 +86,15 @@ async function updateAction(uid,action,status,data) {
     {
         finalData = uid;
         await db.changeHistoryAction(uid,action,status,finalData)
-    }else if (action == "mainTelegramChannelJoin"){
+    }else if (action == "mainTelegramChannelJoin" && status == 2){
         //TODO verfy the record update request .
-
+        let checker = bot.getBot();
+        const checkRet = await checker.getChatMember(-1002207458276,uid);
+        // console.log("🔥checkRet",checkRet,checkRet && (checkRet?.status == "member" || checkRet?.status == "administrator") && checkRet?.user && checkRet.user?.id == Number(uid))
+        if(checkRet && (checkRet?.status == "member" || checkRet?.status == "administrator") && checkRet?.user && checkRet.user?.id == Number(uid) ){
+            finalData = uid;
+            await db.changeHistoryAction(uid,action,2,finalData)
+        }
     }
 
     if(action == "twitterFollow" && status == 1 || status == 0 )

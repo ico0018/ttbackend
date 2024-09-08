@@ -10,7 +10,7 @@ const sUserHistoryAction = 'user_history_action'
 const sUserInviteRecord = 'user_invite_record'
 
 async function  test() {
-    // const ret = await db.getHistoryAction(6858986445)
+    // const ret = await db.getHistoryAction(1875837749)
     // console.log(ret)
 
     // const ret = await db.getInviteCount(5112659712)
